@@ -11,9 +11,9 @@ import numpy as np
 import pandas as pd
 
 from src.features.scaling import FeatureScaler
-from src.models.dbscan import DBSCANTrainer
-from src.models.hierarchical import HierarchicalTrainer
-from src.models.kmeans import KMeansTrainer
+from src.models.dbscan import CustomDBSCAN, DBSCANTrainer
+from src.models.hierarchical import CustomHierarchical, HierarchicalTrainer
+from src.models.kmeans import CustomKMeans, KMeansTrainer
 from src.models.kmedoids import KMedoidsTrainer
 from src.models.persistence import load_model, save_model
 
@@ -168,6 +168,60 @@ class TestClusteringModels(unittest.TestCase):
         trainer.grid_search_params(matrix, [100.0], [2])
         self.assertIsNone(trainer.best_params_)
         self.assertEqual(trainer.grid_results_["eps"].tolist(), [100.0])
+
+    def test_custom_kmeans_scratch_contracts(self):
+        """Kiểm tra các hợp đồng kỹ thuật của CustomKMeans tự xây: guards, predict, init random/++."""
+        matrix = _make_three_separated_clusters()
+        model_pp = CustomKMeans(n_clusters=3, init="k-means++", n_init=5, random_state=42)
+        with self.assertRaises(RuntimeError):
+            model_pp.predict(matrix)
+
+        model_pp.fit(matrix)
+        self.assertEqual(model_pp.cluster_centers_.shape, (3, 2))
+        self.assertEqual(len(model_pp.labels_), len(matrix))
+        self.assertGreater(model_pp.inertia_, 0.0)
+        self.assertTrue(np.all(model_pp.predict(matrix) == model_pp.labels_))
+
+        model_random = CustomKMeans(n_clusters=3, init="random", n_init=5, random_state=42)
+        labels_random = model_random.fit_predict(matrix)
+        self.assertEqual(len(np.unique(labels_random)), 3)
+
+        with self.assertRaises(ValueError):
+            model_pp.predict(np.array([[np.nan, 1.0]]))
+        with self.assertRaises(ValueError):
+            model_pp.predict(np.array([[1.0, 2.0, 3.0]]))
+
+    def test_custom_dbscan_scratch_contracts(self):
+        """Kiểm tra các hợp đồng kỹ thuật của CustomDBSCAN: core samples, components, guards."""
+        matrix = np.array([[0.0, 0.0], [0.1, 0.0], [0.0, 0.1], [10.0, 10.0]])
+        dbscan = CustomDBSCAN(eps=0.5, min_samples=3)
+        labels = dbscan.fit_predict(matrix)
+        self.assertEqual(labels[-1], -1)
+        self.assertEqual(len(dbscan.core_sample_indices_), 3)
+        self.assertEqual(dbscan.components_.shape, (3, 2))
+
+        empty_dbscan = CustomDBSCAN(eps=0.5, min_samples=2)
+        empty_dbscan.fit(np.empty((0, 2)))
+        self.assertEqual(len(empty_dbscan.labels_), 0)
+
+        with self.assertRaises(ValueError):
+            dbscan.fit(np.array([[np.nan, 0.0]]))
+
+    def test_custom_hierarchical_scratch_contracts(self):
+        """Kiểm tra các hợp đồng kỹ thuật của CustomHierarchical: K=1, K=N, linkage cache."""
+        matrix = _make_three_separated_clusters()
+        h_k1 = CustomHierarchical(n_clusters=1).fit(matrix)
+        self.assertTrue(np.all(h_k1.labels_ == 0))
+
+        h_kn = CustomHierarchical(n_clusters=len(matrix)).fit(matrix)
+        self.assertEqual(len(np.unique(h_kn.labels_)), len(matrix))
+
+        h3_direct = CustomHierarchical(n_clusters=3).fit(matrix)
+        h3_cached = CustomHierarchical(n_clusters=3).fit(matrix, linkage_matrix=h3_direct.linkage_matrix_)
+        self.assertTrue(np.array_equal(h3_direct.labels_, h3_cached.labels_))
+
+        with self.assertRaises(ValueError):
+            CustomHierarchical(n_clusters=len(matrix) + 1).fit(matrix)
 
 
 if __name__ == "__main__":
