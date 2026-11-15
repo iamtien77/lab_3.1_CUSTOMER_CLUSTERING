@@ -13,7 +13,7 @@ Mục đích (Đáp ứng Bước 2 trong đề bài Practice Exercise 3):
 from typing import Iterable, List, Optional
 import numpy as np
 import pandas as pd
-from sklearn.cluster import KMeans
+from src.models.kmeans import CustomKMeans as KMeans
 from sklearn.metrics import (
     calinski_harabasz_score,
     davies_bouldin_score,
