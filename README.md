@@ -10,7 +10,7 @@ Báo cáo tổng hợp quá trình thực hiện và kết quả của bài th�
 
 Đề bài gốc trong [Practice Exercise 3.pdf](<docs/Practice%20Exercise%203.pdf>) đặt bối cảnh dữ liệu gồm tuổi (`age`), giới tính (`gender`), thu nhập năm (`annual income`) và điểm chi tiêu (`spending score`). Tuy nhiên, file dữ liệu thực tế `data/raw/marketing_campaign.csv` (định dạng TSV, **2.240 dòng x 29 cột**) không có sẵn 3 cột `Age`, `Gender` và `Spending Score (1-100)`.
 
-Để bám sát ý đồ của đề mà không tự bịa thêm dữ liệu giả, bài lab xử lý như sau:
+Để bám sát ý đồ của đề với các cột dữ liệu sẵn có, bài lab xử lý như sau:
 
 - **Tuổi (`Age`):** Quy đổi từ năm sinh theo công thức `Age = 2014 - Year_Birth`. Mốc `2014` được chọn vì thời điểm khách hàng gia nhập (`Dt_Customer`) trong tập dữ liệu nằm trong giai đoạn `2012–2014`.
 - **Tổng chi tiêu (`Total_Spending`):** Cộng tổng 6 khoản chi tiêu sản phẩm có sẵn gồm `MntWines`, `MntFruits`, `MntMeatProducts`, `MntFishProducts`, `MntSweetProducts` và `MntGoldProds`.
@@ -23,11 +23,11 @@ Báo cáo tổng hợp quá trình thực hiện và kết quả của bài th�
 Khi kiểm tra bộ dữ liệu thô (`results/metrics/raw_data_audit.csv`), các vấn đề chính được ghi nhận gồm:
 
 - **Tính duy nhất & dữ liệu khuyết:** Toàn bộ `2.240` mã `ID` không bị trùng hay thiếu. Duy nhất cột `Income` bị khuyết **24 giá trị** (chiếm `1,07%`).
-- **Giá trị bất hợp lý:** Xuất hiện **3 khách hàng có `Year_Birth < 1920`** (`1893`, `1899`, `1900`, tương ứng 114–121 tuổi) và **1 khách hàng có `Income = 666,666.0`** (cao hơn gấp 4 lần mức cao kế tiếp là `162,397.0`). Cột `Marital_Status` có vài nhãn hiếm như `Alone` (`3`), `Absurd` (`2`), `YOLO` (`2`), nhưng được giữ nguyên vì không tham gia tính khoảng cách phân cụm.
+- **Giá trị cần xem xét:** Xuất hiện **3 khách hàng có `Year_Birth < 1920`** (`1893`, `1899`, `1900`, tương ứng 114–121 tuổi) và **1 khách hàng có `Income = 666,666.0`** (cao hơn gấp 4 lần mức cao kế tiếp là `162,397.0`). Cột `Marital_Status` có vài nhãn hiếm như `Alone` (`3`), `Absurd` (`2`), `YOLO` (`2`), nhưng được giữ nguyên vì không tham gia tính khoảng cách phân cụm.
 
 **Quy trình xử lý trước khi đưa vào mô hình:**
 
-1. Loại bỏ `4` bản ghi dị biệt cực đoan kể trên, còn lại **2.236 khách hàng** hợp lệ.
+1. Loại bỏ `4` bản ghi kể trên theo ngưỡng lọc của bài lab, còn lại **2.236 khách hàng** để phân tích.
 2. Chia cố định **80% Train (`1.788` mẫu)** và **20% Holdout Test (`448` mẫu)** với `RANDOM_SEED = 42`.
 3. Tính trung vị `Income = 51,650.50` duy nhất trên tập Train rồi dùng giá trị đó để điền cho `18` dòng thiếu của Train và `6` dòng thiếu của Test. Việc chia tập trước khi điền khuyết và chuẩn hóa nhằm tránh làm lộ thông tin từ tập Test sang quá trình huấn luyện (data leakage).
 
@@ -41,7 +41,7 @@ Khi kiểm tra bộ dữ liệu thô (`results/metrics/raw_data_audit.csv`), cá
 
 ## 3. Chuẩn Hóa Đặc Trưng (Feature Scaling)
 
-Vì độ lệch chuẩn của `Income` (`21,560.98`) lớn gấp gần 2.000 lần so với `Age` (`11.85`), nếu tính khoảng cách Euclidean trực tiếp trên thang đo gốc thì biến `Age` gần như không còn tiếng nói. Do đó cả 3 phương pháp `StandardScaler`, `MinMaxScaler` và `RobustScaler` đều được fit chỉ trên tập Train và thử nghiệm trực tiếp trên K-Means (`results/metrics/scaler_clustering_comparison.csv`):
+Vì độ lệch chuẩn của `Income` (`21,560.98`) lớn gấp gần 2.000 lần so với `Age` (`11.85`), nếu tính khoảng cách Euclidean trực tiếp trên thang đo gốc thì `Income` có thể lấn át ảnh hưởng của `Age`. Do đó cả 3 phương pháp `StandardScaler`, `MinMaxScaler` và `RobustScaler` đều được fit chỉ trên tập Train và thử nghiệm trực tiếp trên K-Means (`results/metrics/scaler_clustering_comparison.csv`):
 
 | Phương pháp chuẩn hóa           | $K$ tối ưu | Silhouette (Train) |  Davies–Bouldin | Calinski–Harabasz | Độ cân bằng cụm ($K=2$) | Silhouette (Test) | Mẫu Test vượt cận Train |
 | ------------------------------------ | -------------: | -----------------: | ---------------: | -----------------: | -----------------------------: | ----------------: | --------------------------: |
@@ -58,9 +58,9 @@ Vì độ lệch chuẩn của `Income` (`21,560.98`) lớn gấp gần 2.000 l�
 Trên cùng không gian `StandardScaler` của tập Train (`1.788` mẫu x `3` đặc trưng), bốn thuật toán được khảo sát gồm `K-Means` (làm baseline chính), `K-Medoids`, `Hierarchical Clustering` và `DBSCAN`:
 
 - **K-Means:** Quét $K = 2 \ldots 10$ kết hợp Elbow và Silhouette cho thấy đỉnh Silhouette rơi tại **$K = 2$ (`0.4119`)** và giảm dần khi tăng $K$ (`K=3: 0.3662`, `K=4: 0.3605`, `K=5: 0.3527`). Thử thay đổi `init` (`k-means++`, `random`), `n_init` (`10`, `20`) và `max_iter` (`100`, `300`) đều hội tụ về cùng nghiệm, trong đó `k-means++` dừng sớm hơn (`8` vòng so với `9` vòng).
-- **Hierarchical Clustering:** Khi so sánh các kiểu liên kết ở $K=2$, `complete` và `average` cùng dính **hiệu ứng xích (chaining)** — chỉ tách riêng 8 điểm chi tiêu/thu nhập cao ở rìa và gộp 1.780 điểm còn lại thành 1 cụm lớn (độ cân bằng cụm chỉ `0.0045`). Riêng `ward` tối thiểu hóa phương sai nội cụm cho hai cụm cân đối (`1.049` và `739`, độ cân bằng `0.7045`) và khi quét $K=2 \ldots 10$ cũng đạt đỉnh tại $K=2$ (`0.3948`).
+- **Hierarchical Clustering:** Khi so sánh các kiểu liên kết ở $K=2$, `complete` và `average` tạo hai cụm có kích thước chênh lệch lớn: tách riêng 8 điểm chi tiêu/thu nhập cao ở rìa và gộp 1.780 điểm còn lại thành 1 cụm lớn (độ cân bằng cụm chỉ `0.0045`). Riêng `ward` tối thiểu hóa phương sai nội cụm cho hai cụm cân đối (`1.049` và `739`, độ cân bằng `0.7045`) và khi quét $K=2 \ldots 10$ cũng đạt đỉnh tại $K=2$ (`0.3948`).
 - **K-Medoids:** Cài đặt theo hướng chọn điểm thật làm tâm cụm (pha `BUILD` và cập nhật medoid nội cụm), quét $K=2 \ldots 10$ tiếp tục đạt cao nhất ở $K=2$ (`0.4080`), trong đó khoảng cách `euclidean` (`0.4080`) nhỉnh nhẹ hơn `manhattan` (`0.4033`).
-- **DBSCAN:** Lưới tìm kiếm trên `eps ∈ [0.3..0.8]` và `min_samples ∈ {4, 5, 8, 10}` cho thấy các ngưỡng `eps` lớn gộp hầu hết dữ liệu thành 1 cụm duy nhất nên không tính được Silhouette. Cấu hình khả dĩ nhất là `eps = 0.5, min_samples = 4`, chia được `3` cụm (`1.756 / 5 / 3` khách hàng) và `24` điểm nhiễu (`1.34%`), độ cân bằng rất thấp (`0.0017`) do mật độ dữ liệu khá liên tục, không tách thành các "đảo" rời rạc.
+- **DBSCAN:** Lưới tìm kiếm trên `eps ∈ [0.3..0.8]` và `min_samples ∈ {4, 5, 8, 10}` cho thấy các ngưỡng `eps` lớn gộp hầu hết dữ liệu thành 1 cụm duy nhất nên không tính được Silhouette. Cấu hình được chọn trong lần khảo sát này là `eps = 0.5, min_samples = 4`, chia được `3` cụm (`1.756 / 5 / 3` khách hàng) và `24` điểm nhiễu (`1.34%`), độ cân bằng rất thấp (`0.0017`) cho thấy cấu hình này chưa tạo được các nhóm có quy mô phù hợp để mô tả khách hàng.
 
 Bảng tổng hợp kết quả trên tập Train (`results/metrics/model_comparison.csv`):
 
@@ -71,7 +71,7 @@ Bảng tổng hợp kết quả trên tập Train (`results/metrics/model_compar
 | **Hierarchical Ward (K=2)** |              2 |         0 (0.00%) |           0.3948 |                      5.03% |          1.0195 |           1,387.73 |     0.0200 |               0.7045 |
 | **DBSCAN (eps=0.5, ms=4)**  |              3 |        24 (1.34%) |           0.3596 |                     14.51% |          0.5214 |              19.06 |     0.0704 |               0.0017 |
 
-**Kết luận chọn mô hình:** Cả ba mô hình phân cụm theo khoảng cách đều thống nhất cấu trúc rõ nhất trên không gian 3 chiều `[Age, Income, Total_Spending]` là **2 cụm**, không phải 5 cụm như giả định cảm tính ban đầu. **`K-Means (K=2)`** được chọn làm mô hình đại diện do dẫn đầu về Silhouette (`0.4119`), Calinski–Harabasz (`1,495.38`) và có ít điểm nằm ở vùng ranh giới mơ hồ nhất (`1.68%` Silhouette âm). Khi áp bộ tâm cụm này sang tập Holdout Test (`448` khách hàng độc lập), kết quả vẫn giữ ổn định với `Silhouette = 0.4453` và `Davies–Bouldin = 0.8977`.
+**Kết luận chọn mô hình:** Trong dải K đã khảo sát, K-Means, K-Medoids và Hierarchical Ward đều đạt Silhouette cao nhất tại **K = 2** trên ba đặc trưng `[Age, Income, Total_Spending]`. Đây là lựa chọn cho thử nghiệm này, chưa khẳng định dữ liệu chỉ có hai nhóm khách hàng. **`K-Means (K=2)`** được chọn làm mô hình đại diện do dẫn đầu về Silhouette (`0.4119`), Calinski–Harabasz (`1,495.38`) và có tỷ lệ Silhouette âm thấp nhất (`1.68%` Silhouette âm). Khi áp bộ tâm cụm này sang tập Holdout Test (`448` khách hàng được giữ lại khi chia tập), các chỉ số ghi nhận là `Silhouette = 0.4453` và `Davies–Bouldin = 0.8977`.
 
 ---
 
@@ -83,12 +83,12 @@ Dựa trên bảng thống kê từ `results/metrics/cluster_profiles.csv`, hai 
 
    - Tuổi trung bình `47.64` (trung vị `48`), thu nhập trung bình `$71,704.57` (trung vị `$70,647`), chi tiêu trung bình `$1,191.48` (trung vị `$1,150`).
    - Nhân khẩu học phổ biến là `Graduation (52.9%)` và `Married (37.4%)`; nhóm hàng chi mạnh nhất là `MntWines` (trung bình `605.6`).
-   - *Hướng tiếp cận gợi ý:* Duy trì chăm sóc khách hàng thân thiết, ưu tiên truyền thông các dòng sản phẩm chủ lực và ưu đãi cá nhân hóa.
-2. **Cụm 1 — Nhóm khách hàng tiết kiệm / nhạy cảm giá (`1,025` người, `57.33%` tập Train):**
+   - *Gợi ý thảo luận trong bài lab:* Có thể cân nhắc chương trình chăm sóc khách hàng hoặc giới thiệu nhóm sản phẩm có mức chi tiêu cao. Dữ liệu phân cụm chưa cho biết hiệu quả của các cách tiếp cận này.
+2. **Cụm 1 — Nhóm khách hàng có thu nhập và chi tiêu thấp hơn (`1,025` người, `57.33%` tập Train):**
 
    - Tuổi trung bình `43.43` (trung vị `42`), thu nhập trung bình `$37,289.47` (trung vị `$37,401`), chi tiêu trung bình `$169.48` (trung vị `$85`).
    - Nhân khẩu học phổ biến là `Graduation (49.3%)` và `Married (40.2%)`; mức chi tiêu thấp đều trên các nhóm hàng (`MntWines` trung bình `81.7`).
-   - *Hướng tiếp cận gợi ý:* Dùng gói combo giá hợp lý, khuyến mãi theo mùa hoặc chương trình tích điểm đổi quà để kích thích tần suất mua.
+   - *Gợi ý thảo luận trong bài lab:* Có thể thử gói sản phẩm giá thấp hoặc chương trình tích điểm. Mức chi tiêu thấp chưa đủ để kết luận khách hàng nhạy cảm với giá hay sẽ phản hồi với khuyến mãi.
 
 Ngoài bước đánh giá tĩnh, bài lab cài đặt thêm tiện ích dòng lệnh `src/deployment/predictor.py` nạp lại gói `final_kmeans_pipeline.pkl` để thử phân nhóm cho khách hàng mới. Ví dụ với khách hàng 35 tuổi, thu nhập `75,000`, tổng chi tiêu `1,400`, mô hình gán vào **Cụm 0** với khoảng cách tới tâm cụm chuẩn hóa là `1.1328`.
 
@@ -96,9 +96,9 @@ Ngoài bước đánh giá tĩnh, bài lab cài đặt thêm tiện ích dòng l
 
 ## 6. Hạn Chế Của Bài Lab & Hướng Cải Thiện
 
-- **Dữ liệu cũ và thiếu chiều giới tính:** Bộ `marketing_campaign.csv` được thu thập giai đoạn `2012–2014`, nên các con số chi tiêu chỉ mang ý nghĩa học thuật tại thời điểm khảo sát. Dữ liệu thật cũng không có biến `Gender` như mô tả tổng quát trong đề.
+- **Dữ liệu cũ và thiếu chiều giới tính:** Cột `Dt_Customer` ghi nhận thời điểm gia nhập trong giai đoạn `2012–2014`; riêng thông tin này chưa xác định đầy đủ thời gian thu thập các khoản chi tiêu. Bài lab dùng năm 2014 làm mốc tính tuổi. Dữ liệu thật cũng không có biến `Gender` như mô tả tổng quát trong đề.
 - **Mất chi tiết khi gộp biến chi tiêu:** Việc cộng 6 cột `Mnt*` thành `Total_Spending` giúp giữ bài toán đúng không gian 3 chiều để trực quan hóa 2D/3D, nhưng đánh đổi thông tin sở thích theo từng mặt hàng và hành vi kênh mua (`NumWebPurchases`, `NumStorePurchases`, `Recency`).
-- **Phân phối lệch phải và các điểm biên:** `Total_Spending` có độ lệch phải `0.86`, làm một bộ phận nhỏ (`1.68%`) khách hàng có thu nhập cao nhưng chi tiêu rất ít hoặc ngược lại rơi vào vùng giao thoa giữa hai cụm. Hướng mở rộng hợp lý là thử biến đổi `log1p(Total_Spending)` hoặc bổ sung thêm các đặc trưng hành vi mua sắm để xem liệu có tách được các phân khúc phụ mịn hơn bên trong 2 nhóm chính hay không.
+- **Phân phối lệch phải và các điểm biên:** `Total_Spending` có độ lệch phải `0.86`; đồng thời, `1.68%` mẫu có Silhouette âm. Hai thống kê này chưa đủ để kết luận độ lệch phân phối là nguyên nhân khiến các mẫu được gán cụm chưa phù hợp. Hướng mở rộng hợp lý là thử biến đổi `log1p(Total_Spending)` hoặc bổ sung thêm các đặc trưng hành vi mua sắm để xem liệu có tách được các phân khúc phụ mịn hơn bên trong 2 nhóm chính hay không.
 - **Mức độ triển khai:** Phần lưu mô hình (`.pkl`) và `predictor.py` mới dừng ở mức script minh họa và kiểm thử đơn vị (`unittest`) cho bài lab, chưa có API web hay cơ chế theo dõi sai lệch dữ liệu thực tế.
 
 Bảng biểu từng vòng quét và hình vẽ được tạo tại `results/metrics/` và `results/figures/` khi chạy `main.py`. Xem [bảng đối chiếu yêu cầu và mã nguồn](docs/requirements_mapping.md). Các artifact được Git ignore, cần chạy lại sau khi clone; README là báo cáo tổng hợp hiện tại.

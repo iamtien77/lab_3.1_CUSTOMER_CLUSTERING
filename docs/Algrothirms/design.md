@@ -12,7 +12,7 @@
 
 ### 1.2. Dữ liệu đầu vào
 
-- Nguồn raw nội bộ là `data/raw/marketing_campaign.csv` (dạng phân tách tab); nguồn gốc được kiểm tra schema và ý nghĩa cột trước khi xử lý.
+- Dữ liệu dự kiến sử dụng là `data/raw/marketing_campaign.csv` (phân tách bằng tab); nhóm sẽ kiểm tra cấu trúc bảng và ý nghĩa các cột trước khi xử lý.
 - Đối chiếu với yêu cầu bài tập: dữ liệu thô có `Year_Birth`, `Income` và 6 cột chi tiêu (`MntWines`, `MntFruits`, `MntMeatProducts`, `MntFishProducts`, `MntSweetProducts`, `MntGoldProds`), chưa có sẵn cột `Age`, `Gender` hay `Spending Score`.
 - Nhóm thống nhất quy đổi `Age = 2014 - Year_Birth` (lấy năm tham chiếu `2014` phù hợp khoảng năm gia nhập `Dt_Customer` 2012–2014 trong tập dữ liệu) và tính `Total_Spending` bằng tổng 6 cột chi tiêu `Mnt*` để đo mức chi tiêu của khách hàng.
 - Do không có cột `Gender`, nhóm không tự giả lập cột này mà dùng các cột nhân khẩu học sẵn có như `Education`, `Marital_Status` (cùng 6 nhóm chi tiêu thành phần) để mô tả thêm về từng cụm.
@@ -20,7 +20,7 @@
 
 ### 1.3. Phạm vi học tập
 
-- Nhóm thực hiện Data Exploration trên dữ liệu đã kiểm định để nắm phân phối, giá trị thiếu và ngoại lai.
+- Nhóm thực hiện Data Exploration trên dữ liệu đầu vào để nắm phân phối, giá trị thiếu và ngoại lai.
 - Nhóm áp dụng tách tập `80% Train / 20% Holdout Test` trước bước điền khuyết bằng trung vị và bước chuẩn hóa nhằm tránh rò rỉ dữ liệu.
 - Nhóm thực hiện Feature Scaling cho ba thuộc tính số (`Age`, `Income`, `Total_Spending`).
 - Nhóm chọn K-Means làm baseline chính, khảo sát tham số phù hợp và đối chiếu thêm với Hierarchical Clustering, DBSCAN và K-Medoids.
@@ -91,8 +91,8 @@
 | Giai đoạn | Nội dung nhóm thực hiện | Điều kiện chuyển bước |
 |---|---|---|
 | Chuẩn bị | Kiểm tra schema, tạo đặc trưng, lọc lỗi miền và tách `80% Train / 20% Test` | Dữ liệu sạch sơ bộ, không trộn tập Test vào thống kê học |
-| Khám phá | Kiểm tra thiếu, trùng lặp 3D, phân phối và dấu hiệu ngoại lai trên tập Train | Có phương án điền khuyết từ trung vị Train và giữ ngoại lai hợp lệ |
-| Chuẩn hóa | Khảo sát scaler, fit trên Train, biến đổi Train/Test và hậu kiểm điều kiện | Ma trận Train/Test hữu hạn, không rò rỉ dữ liệu |
+| Khám phá | Kiểm tra thiếu, các dòng trùng trên 3 đặc trưng, phân phối và dấu hiệu ngoại lai trên tập Train | Có phương án điền khuyết từ trung vị Train và giữ ngoại lai hợp lệ |
+| Chuẩn hóa | Khảo sát scaler, fit trên Train, biến đổi Train/Test và kiểm tra sau biến đổi | Ma trận Train/Test hữu hạn, không rò rỉ dữ liệu |
 | Thử nghiệm | Chạy K-Means baseline (`K=2..10`, thử siêu tham số) rồi đối chiếu Hierarchical, DBSCAN, K-Medoids | Các cấu hình cùng tập Train và cùng thang đo để so sánh công bằng |
 | Đánh giá | Tính chỉ số nội tại, đối chiếu ổn định trên Test, vẽ biểu đồ và lập hồ sơ nhóm | Có đủ căn cứ chỉ số và thống kê gốc để giải thích phân khúc |
 
@@ -121,7 +121,7 @@
 - Nhóm giữ nguyên tệp gốc trong `data/raw/` để đối chiếu khi cần, còn bản sạch lưu riêng trong `data/processed/`.
 - Nhóm tạo hai đặc trưng suy dẫn từng dòng: `Age = 2014 - Year_Birth` và `Total_Spending` bằng tổng 6 cột `Mnt*`.
 - Nhóm lọc bỏ các dòng trùng `ID` hoặc vi phạm miền hợp lý: `Year_Birth < 1920` hay `> 2014`, `Income < 0` hay `> 200,000`, và khoản chi âm.
-- Nhóm tách `80% Train / 20% Holdout Test` (với `random_state = 42`) rồi chỉ tính trung vị (`median`) của `Income` trên tập Train để điền cho phần khuyết ở cả Train và Test, tránh rò rỉ thông tin; các cột phân loại (`Education`, `Marital_Status`) điền theo giá trị phổ biến (`mode`).
+- Nhóm tách `80% Train / 20% Holdout Test` (với `random_state = 42`) rồi chỉ tính trung vị (`median`) của `Income` trên tập Train để điền cho phần khuyết ở cả Train và Test, tránh rò rỉ thông tin; nếu các cột phân loại (`Education`, `Marital_Status`) có giá trị thiếu, nhóm cũng chỉ tính giá trị phổ biến (`mode`) trên Train để điền cho cả hai tập.
 - Nhóm giữ các giá trị ngoại lai hợp lệ ngoài khoảng IQR vì đây có thể là nhóm khách hàng chi tiêu cao thật sự.
 - Trước khi chuẩn hóa, nhóm kiểm tra lại toàn bộ 3 đặc trưng số để đảm bảo không còn giá trị thiếu hay không hữu hạn.
 
@@ -131,7 +131,7 @@
 - Bộ chuẩn hóa chỉ được fit trên tập Train (80%), sau đó mới transform cho cả Train và Holdout Test (20%), tuyệt đối không fit trên toàn bộ tập dữ liệu.
 - Trước khi fit, nhóm kiểm tra để chắc chắn không đưa cột `ID` vào ma trận và không có thuộc tính hằng số (phương sai bằng `0`).
 - Bên cạnh `StandardScaler`, nhóm dự kiến đối chiếu thêm `MinMaxScaler` và `RobustScaler` trên cả hai khía cạnh: phân phối sau biến đổi (Min, Max, Mean, Std, Median, IQR, Skew) và hiệu quả phân cụm K-Means khi giữ cố định dữ liệu Train/Test cùng dải K.
-- Nhóm kiểm tra hậu điều kiện sau scaling trên Train (`Mean ≈ 0, Std ≈ 1` cho Standard; trong `[0, 1]` cho MinMax; `Median ≈ 0` cho Robust) và theo dõi các mẫu Test vượt cận `[0, 1]` của MinMax do ảnh hưởng của tập kiểm chứng độc lập.
+- Nhóm kiểm tra sau chuẩn hóa trên Train (`Mean ≈ 0, Std ≈ 1` cho Standard; trong `[0, 1]` cho MinMax; `Median ≈ 0` cho Robust) và theo dõi các mẫu Test vượt cận `[0, 1]` của MinMax do ảnh hưởng của tập kiểm chứng độc lập.
 - Nhóm lưu thông tin phép biến đổi để có thể dùng `inverse_transform` quy đổi tâm cụm về đơn vị thực tế khi diễn giải.
 
 ### 6.4. Tiêu chí đánh giá dự kiến
@@ -139,7 +139,7 @@
 - Nhóm dùng Silhouette coefficient làm chỉ số chính trên không gian đã chuẩn hóa; giá trị nằm từ `-1` đến `1` và càng cao càng cho thấy cụm gọn và tách biệt.
 - Silhouette và các chỉ số phân tách chỉ được tính khi số cụm thực tế nằm trong khoảng `2` đến `n_valid - 1`; nếu vi phạm, nhóm ghi rõ lý do không tính được thay vì gán điểm `0` giả tạo.
 - Với thuật toán mật độ có tách nhiễu (nhãn `-1`), nhóm loại các điểm nhiễu khỏi phép tính chỉ số phân tách và báo cáo riêng số lượng cùng tỷ lệ phần trăm điểm nhiễu.
-- Ngoài Silhouette, nhóm bổ sung thêm các chỉ số nội tại hỗ trợ góc nhìn đa chiều: `Davies-Bouldin` (càng thấp càng tốt), `Calinski-Harabasz` (càng cao càng tốt), `Dunn Index`, tỷ lệ điểm có Silhouette âm (%) và độ cân bằng kích thước giữa cụm nhỏ nhất và lớn nhất.
+- Ngoài Silhouette, nhóm bổ sung thêm các chỉ số bổ sung: `Davies-Bouldin` (càng thấp càng tốt), `Calinski-Harabasz` (càng cao càng tốt), `Dunn Index`, tỷ lệ điểm có Silhouette âm (%) và độ cân bằng kích thước giữa cụm nhỏ nhất và lớn nhất.
 - Nhóm dùng Inertia kết hợp biểu đồ Elbow để khảo sát K-Means, nhưng chỉ so sánh trên cùng dữ liệu, cùng đặc trưng và cùng thang đo, không dùng Inertia cho thuật toán khác hay chọn K chỉ vì Inertia giảm.
 - Nhóm không dùng Accuracy vì đây là bài toán không giám sát, và không ấn định sẵn ngưỡng điểm bắt buộc.
 
@@ -147,7 +147,7 @@
 
 - Nhóm chọn K-Means làm baseline chính vì trực quan, tính toán nhanh và tâm cụm dễ quy đổi về đơn vị thực tế.
 - Thuật toán hoạt động với khoảng cách Euclidean trên 3 đặc trưng đã chuẩn hóa bằng `StandardScaler` trên tập Train.
-- Nhóm quét dải số cụm `K` từ `2` đến `10` (trong giới hạn hợp lệ theo số mẫu phân biệt) với khởi tạo `k-means++`, `n_init = 10`, `max_iter = 300`, cố định `random_state = 42`.
+- Nhóm quét dải số cụm `K` từ `2` đến `10` (thỏa `2 <= K <= số điểm phân biệt` và `K < số mẫu`) với khởi tạo `k-means++`, `n_init = 10`, `max_iter = 300`, cố định `random_state = 42`.
 - Từ đường Elbow và bảng Silhouette (kèm Davies-Bouldin, Calinski-Harabasz, độ cân bằng cụm), nhóm chọn số cụm `K` phù hợp rồi thử thêm các tổ hợp siêu tham số (`init` giữa `k-means++` và `random`, `n_init` giữa `10` và `20`, `max_iter` giữa `100` và `300`) trước khi fit mô hình baseline cuối với `n_init = 20`.
 - Sau khi huấn luyện trên Train, nhóm gán nhãn thử lên tập Holdout Test bằng tâm cụm đã học để kiểm tra độ ổn định của cấu trúc phân cụm (không dùng chỉ số trên Test để kết luận overfitting như bài học có giám sát).
 - Nhóm lưu ý các hạn chế vốn có của K-Means: nhạy cảm với ngoại lai và giả định cụm dạng cầu đồng đều.
@@ -155,9 +155,9 @@
 ### 6.6. Phương án đối chiếu tùy chọn
 
 - Sau khi nắm rõ kết quả baseline K-Means trên tập Train, nhóm dự kiến đối chiếu thêm ba phương án thuộc các họ tiếp cận khác nhau trong giới hạn bài lab:
-  1. **Hierarchical Clustering (Agglomerative):** dùng `Ward` linkage (khoảng cách Euclidean) làm nhánh chính để dựng cây phân cấp, tính ngưỡng cắt Dendrogram theo số cụm K, đồng thời đối chiếu thêm `Complete` và `Average` linkage qua hệ số tương quan `Cophenetic` và độ cân bằng cụm để quan sát hiện tượng kéo chuỗi (*chaining*).
+  1. **Hierarchical Clustering (Agglomerative):** dùng `Ward` linkage (khoảng cách Euclidean) làm nhánh chính để dựng cây phân cấp, tính ngưỡng cắt Dendrogram theo số cụm K, đồng thời đối chiếu thêm `Complete` và `Average` linkage qua hệ số tương quan `Cophenetic` và độ cân bằng cụm để quan sát chênh lệch kích thước cụm.
   2. **DBSCAN (theo mật độ):** vẽ đồ thị `k-distance` (với `k = 4`) để ước lượng bán kính lân cận `eps`, thử lưới cặp `(eps, min_samples)` nhằm quan sát cách tách cụm mật độ cao và phát hiện điểm nhiễu (nhãn `-1`).
-  3. **K-Medoids (chọn điểm thật làm tâm):** cài đặt thuật toán dùng pha khởi tạo BUILD tất định kết hợp bước cập nhật tâm nội cụm, đối chiếu thước đo khoảng cách Euclidean với Manhattan để kiểm tra mức độ ít nhạy cảm với ngoại lai hơn so với tâm trung bình của K-Means.
+  3. **K-Medoids (chọn điểm thật làm tâm):** dự kiến dùng bước khởi tạo BUILD xác định, sau đó cập nhật medoid trong từng cụm, đối chiếu thước đo khoảng cách Euclidean với Manhattan để quan sát khác biệt với K-Means. Việc so sánh chỉ số trên dữ liệu này chưa đủ để kết luận phương pháp nào ít chịu ảnh hưởng của ngoại lai hơn.
 - Tất cả phương án đối chiếu đều dùng chung dữ liệu Train và cùng ma trận chuẩn hóa với K-Means để so sánh công bằng trên một bảng tổng hợp.
 
 ### 6.7. Trực quan hóa và diễn giải dự kiến
@@ -181,7 +181,7 @@
 - Nhóm tách dữ liệu gốc trong `data/raw/` khỏi dữ liệu chuẩn bị trong `data/processed/`.
 - Nhóm tổ chức notebook theo bốn bước: EDA, chuẩn hóa, phân cụm và đánh giá.
 - Nhóm chia `src/` theo nhiệm vụ: `data/`, `features/`, `models/`, `evaluation/`, `utils/`.
-- Nhóm dành `results/` cho lưu trữ đầu ra, `docs/reports/` cho báo cáo tổng hợp; `tests/` phục vụ kiểm tra.
+- Nhóm dành `results/` cho lưu trữ đầu ra, `README.md` cho báo cáo tổng hợp; `tests/` phục vụ kiểm tra.
 - Nhóm giữ phạm vi vừa sức; `src/deployment/` và `results/saved_models/` dành cho phần mở rộng.
   Nhóm dùng các tên và vị trí dưới đây; cây lược bớt tệp hỗ trợ, tài liệu phụ và cấu hình môi trường.
 

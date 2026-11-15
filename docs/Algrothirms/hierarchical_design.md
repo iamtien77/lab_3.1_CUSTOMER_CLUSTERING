@@ -2,14 +2,14 @@
 
 ## 1. Purpose - Mục đích
 
-- Nhóm dùng Agglomerative Clustering làm nhánh đối chiếu quan trọng ngay sau baseline K-Means.
+- Nhóm dùng Agglomerative Clustering để đối chiếu với baseline K-Means.
 - Nhóm tìm hiểu cách hình thành các cụm theo cấu trúc phân cấp từ dưới lên (gộp dần từ từng khách hàng).
-- Nhóm dùng Dendrogram cùng hệ số tương quan Cophenetic để quan sát mức độ bảo toàn khoảng cách và chọn ngưỡng cắt cụm.
+- Nhóm dự kiến dùng Dendrogram để quan sát các bước gộp và ngưỡng cắt cụm; hệ số tương quan Cophenetic dùng để xem cây phân cấp phản ánh khoảng cách ban đầu đến mức nào.
 - Phạm vi tuân theo mục 6.6 của [thiết kế chung](design.md), phù hợp bài lab học tập.
 
 ## 2. Data used - Dữ liệu sử dụng
 
-- Nguồn raw nội bộ là `data/raw/marketing_campaign.csv`, đã được làm sạch lỗi miền, tách `Train (80%)` / `Holdout Test (20%)` và điền khuyết `Income` bằng trung vị của tập Train.
+- Dữ liệu đầu vào dự kiến lấy từ `data/raw/marketing_campaign.csv` sau bước làm sạch, chia `Train (80%)` / `Holdout Test (20%)` và điền khuyết `Income` bằng trung vị của Train.
 - Nhóm dùng đúng 3 đặc trưng số đã thống nhất (`Age = 2014 - Year_Birth`, `Income`, `Total_Spending`), cùng tập mẫu `Train (80%)`, thứ tự dòng và bộ chuẩn hóa `StandardScaler` với [baseline K-Means](kmeans_design.md).
 - Cột `Gender` không có trong tập dữ liệu nên nhóm không tự tạo; mã `ID` tách riêng khỏi phép tính khoảng cách, còn `Education`, `Marital_Status` và 6 cột `Mnt*` giữ ở bảng gốc để diễn giải cụm.
 
@@ -35,7 +35,7 @@
 ## 5. Cách thực hiện dự kiến
 
 1. Kiểm tra ma trận chuẩn hóa `Train (80%)` hữu hạn và dùng lại đúng dữ liệu đầu vào của K-Means baseline.
-2. Tính ma trận liên kết và hệ số tương quan `Cophenetic` cho `Ward` (chính) cùng `Complete` và `Average`, đồng thời thử tách `K = 2` tham chiếu để quan sát độ cân bằng kích thước cụm và hiện tượng kéo chuỗi (*chaining*).
+2. Tính ma trận liên kết và hệ số tương quan `Cophenetic` cho `Ward` (chính) cùng `Complete` và `Average`, đồng thời thử tách `K = 2` tham chiếu để quan sát độ cân bằng kích thước cụm giữa các kiểu liên kết.
 3. Với phương pháp chính `Ward`, quét dải `K = 2..10` để ghi nhận `Silhouette`, `Davies-Bouldin`, `Calinski-Harabasz` và chọn `K` có chất lượng tách cụm tốt nhất.
 4. Huấn luyện mô hình Agglomerative `Ward` tại `K` đã chọn và tính ngưỡng cắt tương ứng trên ma trận liên kết để vẽ Dendrogram.
 5. Đưa nhãn cụm `Ward` vào bảng đối chiếu chung với K-Means, DBSCAN và K-Medoids trên cùng tập Train.
@@ -43,7 +43,7 @@
 ## 6. Tham số và điều kiện khảo sát
 
 - Phương pháp chính: `AgglomerativeClustering` với `linkage = "ward"` và khoảng cách `euclidean` (lưu ý `ward` bắt buộc dùng Euclidean).
-- Phương pháp đối chiếu linkage: thử thêm `complete` và `average` (module vẫn có thể hỗ trợ kiểm tra `single` nếu cần khảo sát trường hợp cực đoan), đo `Cophenetic correlation` và tỷ lệ cân bằng cụm tại `K = 2`.
+- Phương pháp đối chiếu linkage: thử thêm `complete` và `average`, đo `Cophenetic correlation` và tỷ lệ cân bằng cụm tại `K = 2`.
 - Dải khảo sát số cụm: `K` từ `2` đến `10` (trong giới hạn `2 <= K < n_samples`).
 - Giữ nguyên tập dữ liệu Train và ma trận `StandardScaler` giữa Hierarchical và K-Means để việc so sánh có ý nghĩa.
 
@@ -59,11 +59,11 @@
 
 - Agglomerative đòi hỏi tính khoảng cách cặp và lưu ma trận liên kết nên tốn bộ nhớ và thời gian hơn K-Means khi số lượng khách hàng tăng lớn.
 - Khác với K-Means hay K-Medoids có tâm cụm để gán nhãn trực tiếp lên `Holdout Test (20%)`, Hierarchical thuộc nhóm thuật toán phân cụm trên tập mẫu hiện có (không có bước suy đoán độc lập lên điểm mới nếu không gán lại theo láng giềng gần nhất hoặc gom lại).
-- Quyết định gộp ở bước trước không thể đảo ngược ở các bước sau; riêng `Complete` hoặc `Average` (hay `Single`) dễ gặp tình trạng gom lệch một cụm rất nhỏ và một cụm rất lớn (*chaining effect*) khi dữ liệu có ngoại lai.
+- Quyết định gộp ở bước trước không thể đảo ngược ở các bước sau. Nhóm cần kiểm tra kích thước từng cụm và các điểm ngoại lai; chênh lệch kích thước cụm chưa đủ để kết luận nguyên nhân.
 - Cây nhiều nhánh khó quan sát hết chi tiết lá, nên cần cắt nhánh hiển thị hợp lý kèm đường ngưỡng cắt khi vẽ Dendrogram.
 
 ## 9. Status - Trạng thái thiết kế
 
 - **Đã thống nhất trong phạm vi bài lab:** dùng `Ward` (Euclidean) làm nhánh đối chiếu chính bên cạnh baseline K-Means, có đối chiếu `Complete` và `Average` bằng `Cophenetic`.
 - **Điều kiện dữ liệu:** sử dụng chung bộ 3 đặc trưng số trên tập `Train (80%)` và chuẩn hóa `StandardScaler`.
-- Tài liệu mô tả thiết kế phương pháp trước thực nghiệm, không báo cáo tiến độ mã nguồn hay số liệu kết quả chạy.
+- Dự kiến chọn số cụm bằng chỉ số trên Train kết hợp Dendrogram và khả năng diễn giải từng nhóm.

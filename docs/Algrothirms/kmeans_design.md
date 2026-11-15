@@ -9,7 +9,7 @@
 
 ## 2. Data used - Dữ liệu sử dụng
 
-- Nguồn raw nội bộ là `data/raw/marketing_campaign.csv`, đã qua bước làm sạch các giá trị sai miền rõ ràng và tách thành tập `Train (80%)` và `Holdout Test (20%)`.
+- Dữ liệu đầu vào dự kiến lấy từ `data/raw/marketing_campaign.csv` sau bước làm sạch và chia `Train (80%)` / `Holdout Test (20%)`.
 - Ba đặc trưng đưa vào phân cụm gồm `Age = 2014 - Year_Birth`, `Income` và `Total_Spending` (tổng 6 cột chi `Mnt*`); phần khuyết `Income` được điền bằng trung vị của tập Train.
 - Không có cột `Gender` trong tập dữ liệu và nhóm không tự tạo giá trị giả; các cột `Education`, `Marital_Status` và 6 nhóm chi tiêu thành phần được giữ lại ở bảng gốc để mô tả cụm.
 - Cột `ID` chỉ dùng để đối chiếu bản ghi; các cột phản hồi chiến dịch (`Response`, `AcceptedCmp*`) không được coi là nhãn phân khúc đúng hay đưa vào phép tính khoảng cách.
@@ -33,7 +33,7 @@
 
 | Thành phần | Lựa chọn thiết kế | Mục đích |
 |---|---|---|
-| Dải khảo sát `K` | Từ `2` đến `10` (giới hạn nhỏ hơn số điểm phân biệt) | Quan sát Elbow và tìm số cụm tách biệt tốt |
+| Dải khảo sát `K` | Từ `2` đến `10` (thỏa `2 <= K <= số điểm phân biệt` và `K < số mẫu`) | Quan sát Elbow và tìm số cụm tách biệt tốt |
 | Khởi tạo khi quét `K` | `init = "k-means++"`, `n_init = 10`, `max_iter = 300` | Quét đều và ổn định trên dải `K = 2..10` |
 | Thử siêu tham số tại `K` chọn | `init` (`k-means++`, `random`), `n_init` (`10`, `20`), `max_iter` (`100`, `300`) | Kiểm tra độ nhạy với điểm khởi tạo và số vòng lặp |
 | Cấu hình baseline cuối | `init = "k-means++"`, `n_init = 20`, `max_iter = 300` | Giảm rủi ro kẹt cực tiểu cục bộ cho mô hình chốt |
@@ -71,4 +71,4 @@ Khi khảo sát riêng `K` trong dải `2..10`, nhóm giữ cố định tập d
 
 - Vai trò: phương án baseline chính trong kế hoạch bài lab.
 - Trạng thái: đã thống nhất bộ 3 đặc trưng đầu vào, quy trình chia `Train/Test 80/20`, phương pháp `StandardScaler` và dải tham số khảo sát.
-- Tài liệu mô tả thiết kế thuật toán cho bước thực nghiệm, không dùng để khẳng định việc triển khai mã nguồn hay báo cáo kết quả thực nghiệm.
+- Số cụm và tên gọi từng nhóm sẽ được lựa chọn sau khi khảo sát dữ liệu theo các tiêu chí trên.

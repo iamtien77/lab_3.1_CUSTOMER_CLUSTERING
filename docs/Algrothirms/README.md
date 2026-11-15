@@ -14,13 +14,13 @@ Phạm vi gồm phần chuẩn hóa đặc trưng, baseline K-Means và nhánh p
 | [Hierarchical Clustering](hierarchical_design.md) | Đối chiếu theo cấu trúc cây phân cấp | Đã thống nhất phương án linkage và cách đọc Dendrogram |
 
 Các quy ước thiết kế đã được nhóm thống nhất cho bài lab:
-- Dùng nguồn dữ liệu nội bộ `data/raw/marketing_campaign.csv` (`sep="\t"`), tạo bộ 3 đặc trưng số gồm `Age = 2014 - Year_Birth`, `Income` và `Total_Spending` (tổng 6 cột chi `Mnt*`); không tự tạo cột `Gender`.
+- Dùng tệp dữ liệu `data/raw/marketing_campaign.csv` (`sep="\t"`), tạo bộ 3 đặc trưng số gồm `Age = 2014 - Year_Birth`, `Income` và `Total_Spending` (tổng 6 cột chi `Mnt*`); không tự tạo cột `Gender`.
 - Dự kiến tách `80% Train / 20% Holdout Test` trước bước điền khuyết bằng trung vị và bước fit chuẩn hóa để tránh rò rỉ dữ liệu.
 - Chọn `K-Means` làm baseline chính, đồng thời thiết kế đối chiếu thêm `Hierarchical Clustering`, `DBSCAN` và `K-Medoids` trong giới hạn một bài lab học tập.
 
 ## Data used - Điều kiện chung về dữ liệu
 
-- Nhóm sử dụng tập dữ liệu nội bộ `data/raw/marketing_campaign.csv` theo mục 1.2 của thiết kế tổng thể và kiểm tra tên cột, kiểu dữ liệu, đơn vị trước khi xử lý.
+- Nhóm sử dụng tập dữ liệu `data/raw/marketing_campaign.csv` theo mục 1.2 của thiết kế tổng thể và kiểm tra tên cột, kiểu dữ liệu, đơn vị trước khi xử lý.
 - Do tập dữ liệu này lưu `Year_Birth`, `Income` cùng 6 khoản chi tiêu `Mnt*` thay vì có sẵn `Age`, `Gender` và `Spending Score`, nhóm thống nhất chọn năm `2014` làm mốc tính tuổi `Age = 2014 - Year_Birth` (dựa trên khoảng năm gia nhập `Dt_Customer` 2012–2014) và lấy `Total_Spending` đại diện cho mức chi tiêu.
 - Nhóm giữ các cột phân loại sẵn có như `Education` và `Marital_Status` cùng 6 nhóm chi tiêu thành phần để phục vụ mô tả cụm thay vì tự tạo dữ liệu `Gender`.
 - Trước khi chia tập `80/20`, nhóm lọc bỏ các dòng trùng `ID` hoặc sai miền giá trị rõ ràng (`Year_Birth < 1920` hoặc `> 2014`, `Income < 0` hoặc `> 200,000`, chi tiêu âm); phần trung vị điền khuyết `Income` và tham số chuẩn hóa chỉ được tính trên tập Train (80%).
@@ -49,9 +49,9 @@ Các quy ước thiết kế đã được nhóm thống nhất cho bài lab:
 
 ## Tổ chức thực hành
 
-- Nhóm thực hiện khám phá, kiểm định dữ liệu thô, làm sạch và chia `80/20` trong `notebooks/01_eda.ipynb`.
-- Nhóm thực hiện chuẩn hóa, kiểm chứng điều kiện sau scaling và đối chiếu các scaler trong `notebooks/02_preprocessing_and_scaling.ipynb`.
-- Nhóm thử nghiệm K-Means baseline và các thuật toán đối chiếu trong `notebooks/03_clustering_models.ipynb`.
-- Nhóm đánh giá tổng hợp, vẽ biểu đồ phân tích, mô tả chân dung nhóm khách hàng và thử suy luận mẫu trong `notebooks/04_evaluation_and_profiling.ipynb`.
-- Nhóm lưu biểu đồ tại `results/figures/`, bảng chỉ số tại `results/metrics/`, báo cáo tổng hợp tại `README.md` và đối chiếu yêu cầu tại `docs/requirements_mapping.md`.
+- Nhóm dự kiến khám phá, kiểm tra dữ liệu thô, làm sạch và chia `80/20` trong `notebooks/01_eda.ipynb`.
+- Nhóm dự kiến chuẩn hóa, kiểm tra sau biến đổi và đối chiếu các scaler trong `notebooks/02_preprocessing_and_scaling.ipynb`.
+- Nhóm dự kiến thử nghiệm K-Means baseline và các thuật toán đối chiếu trong `notebooks/03_clustering_models.ipynb`.
+- Nhóm dự kiến đánh giá tổng hợp, vẽ biểu đồ phân tích, mô tả chân dung nhóm khách hàng và thử suy luận mẫu trong `notebooks/04_evaluation_and_profiling.ipynb`.
+- Nhóm dự kiến lưu đầu ra trong `results/` (biểu đồ ở `figures/`, bảng chỉ số ở `metrics/`); phần thực hành bằng notebook dùng `notebooks/results/` để lưu riêng. Báo cáo tổng hợp dự kiến đặt tại `README.md` ở thư mục gốc.
 - Nhóm ưu tiên làm rõ baseline K-Means trước rồi mới đối chiếu sang các phương pháp còn lại.
